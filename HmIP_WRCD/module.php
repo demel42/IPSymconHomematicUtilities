@@ -372,6 +372,14 @@ class HmIPWRCD extends IPSModule
             return false;
         }
 
+        $maxChar = $icon != 0 ? self::$maxCharWithIcon : self::$maxCharOnly;
+        if (mb_strlen($text) > $maxChar) {
+            $this->SendDebug(__FUNCTION__, 'text "' . $text . '" is longer than ' . $maxChar . ' characters and might be truncated by the device', 0);
+        }
+        if (preg_match('/[,{}\[\]=]/', $text) === 1) {
+            $this->SendDebug(__FUNCTION__, 'text "' . $text . '" contains characters (,{}[]=) which can interfere with the transmission', 0);
+        }
+
         if ($text == '') {
             $textcolor = 0;
             $background = 0;
@@ -447,6 +455,11 @@ class HmIPWRCD extends IPSModule
     {
         $this->SendDebug(__FUNCTION__, 'delayed=' . $this->bool2str($delayed) . ', force=' . $this->bool2str($force), 0);
 
+        if ($this->CheckStatus() == self::$STATUS_INVALID) {
+            $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
+            return false;
+        }
+
         $this->WriteAttributeInteger('step', $force ? self::$STEP_FORCE : self::$STEP_READY);
 
         $delay_before = $this->ReadPropertyInteger('delay_before');
@@ -469,6 +482,8 @@ class HmIPWRCD extends IPSModule
         if ($sec == 0) {
             $this->Transmit();
         }
+
+        return true;
     }
 
     private function TimerLoop()
@@ -588,12 +603,12 @@ class HmIPWRCD extends IPSModule
             $this->WriteAttributeInteger('step', self::$STEP_FAIL);
             $this->WriteAttributeString('last_parameter', json_encode([]));
         } else {
-            $msg = 'HM_WriteValueString(' . $instID . ', \'' . $ident . '\', ' . $paramS . ') succed';
+            $msg = 'HM_WriteValueString(' . $instID . ', \'' . $ident . '\', ' . $paramS . ') succeeded';
             $this->SendDebug(__FUNCTION__, $msg, 0);
             $this->WriteAttributeInteger('step', self::$STEP_DONE);
             $this->WriteAttributeString('last_parameter', json_encode($parameter));
             $new_parameter = [
-                'lines'  => $parameter['lines'],
+                'lines'  => $parameter['lines'] ?? [],
                 'signal' => [
                     'sound'      => -1,
                     'repetition' => 0,
@@ -673,19 +688,6 @@ class HmIPWRCD extends IPSModule
         return $useCaption ? $this->Translate($map['caption']) : $map['tag'];
     }
 
-    private function ColorDecode(string $ident)
-    {
-        $color = 0;
-        $maps = $this->ColorMapping();
-        foreach ($maps as $index => $map) {
-            if ($map['tag'] == strtolower($ident)) {
-                $color = $index;
-                break;
-            }
-        }
-        return $color;
-    }
-
     public function ColorAsOptions()
     {
         $maps = $this->ColorMapping();
@@ -720,19 +722,6 @@ class HmIPWRCD extends IPSModule
         return $useCaption ? $this->Translate($map['caption']) : $map['tag'];
     }
 
-    private function AlignmentDecode(string $ident)
-    {
-        $color = 0;
-        $maps = $this->AlignmentMapping();
-        foreach ($maps as $index => $map) {
-            if ($map['tag'] == strtolower($ident)) {
-                $color = $index;
-                break;
-            }
-        }
-        return $color;
-    }
-
     public function AlignmentAsOptions()
     {
         $maps = $this->AlignmentMapping();
@@ -765,7 +754,7 @@ class HmIPWRCD extends IPSModule
             13 => ['tag' => 'CLOUD', 'caption' => 'Cloud'],
             14 => ['tag' => 'THUNDERSTORM', 'caption' => 'Thunderstorm'],
             15 => ['tag' => 'DRIZZLE', 'caption' => 'Drizzle'],
-            16 => ['tag' => 'CLOUD_AND_MOOON', 'caption' => 'Cloud and moon'],
+            16 => ['tag' => 'CLOUD_AND_MOON', 'caption' => 'Cloud and moon'],
             17 => ['tag' => 'RAIN', 'caption' => 'Rain'],
             18 => ['tag' => 'SNOW', 'caption' => 'Snow'],
             19 => ['tag' => 'CLOUD_AND_SUN', 'caption' => 'Cloud and sun'],
@@ -794,19 +783,6 @@ class HmIPWRCD extends IPSModule
         }
         $map = $maps[$val];
         return $useCaption ? $this->Translate($map['caption']) : $map['tag'];
-    }
-
-    private function IconDecode(string $ident)
-    {
-        $icon = 0;
-        $maps = $this->IconMapping();
-        foreach ($maps as $index => $map) {
-            if ($map['tag'] == strtolower($ident)) {
-                $icon = $index;
-                break;
-            }
-        }
-        return $icon;
     }
 
     public function IconAsOptions()
@@ -847,19 +823,6 @@ class HmIPWRCD extends IPSModule
         }
         $map = $maps[$val];
         return $useCaption ? $this->Translate($map['caption']) : $map['tag'];
-    }
-
-    private function SoundDecode(string $ident)
-    {
-        $sound = 0;
-        $maps = $this->SoundMapping();
-        foreach ($maps as $index => $map) {
-            if ($map['tag'] == strtolower($ident)) {
-                $sound = $index;
-                break;
-            }
-        }
-        return $sound;
     }
 
     public function SoundAsOptions()

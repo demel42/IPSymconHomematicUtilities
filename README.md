@@ -16,6 +16,11 @@
 
 ## 1. Funktionsumfang
 
+Ergänzende Funktionen für Homematic-IP-Geräte, die auf den Instanzen der Homematic-Geräte (Kanäle) aufsetzen.
+
+- **HmIP_WRCD** (Wandtaster mit E-Paper-Display): Textzeilen und Signaltöne setzen und gesammelt übertragen.
+- **HmIP_RGBW** (RGBW-Dimmaktor): Schalten, Helligkeit, Farbe und Farbtemperatur; Lichtwecker (simulierter Sonnenaufgang) und langsames Ausblenden.
+
 ## 2. Voraussetzungen
 
 - IP-Symcon ab Version 6.0
@@ -30,6 +35,8 @@ Alternativ kann das Modul über [Module Control](https://www.symcon.de/service/d
 ### b. Einrichtung in IPS
 
 ## 4. Funktionsreferenz
+
+### HmIP_WRCD
 
 `HmIPWRCD_SetLine(int $InstanceID, int $row, string $text, int $textcolor, int $background, int $alignment, int $icon)`<br>
 Setzt den Text für eine bestimmte Zeile
@@ -70,7 +77,7 @@ Setzt den Text für eine bestimmte Zeile
 | 13  | CLOUD                  | Wolke |
 | 14  | THUNDERSTORM           | Gewitter |
 | 15  | DRIZZLE                | leichter Regen |
-| 16  | CLOUD_AND_MOOON        | Wolke mit Mond |
+| 16  | CLOUD_AND_MOON         | Wolke mit Mond |
 | 17  | RAIN                   | Regen |
 | 18  | SNOW                   | Schnee |
 | 19  | CLOUD_AND_SUN          | Wolke mit Sonne |
@@ -103,13 +110,39 @@ Setzt den Text für eine bestimmte Zeile
 | 7  | ERROR                    | lang |
 
 - *repetition*: Anzahl der Wiederholung
-- *interval*: Pause zwischne den Wiederholungen in Sekunden
+- *interval*: Pause zwischen den Wiederholungen in Sekunden
 
-`HmIPWRCD_function Deliver(int $InstanceID, bool $delayed, bool $force)`<br>
-- *delayed*: angegeben Übertragsungsverzöerung beachten
-- *force*: erzwingen, auch unveränderte zeilen zu übertragen
+`HmIPWRCD_Deliver(int $InstanceID, bool $delayed, bool $force)`<br>
+- *delayed*: angegebene Übertragungsverzögerung beachten
+- *force*: erzwingen, auch unveränderte Zeilen zu übertragen
 
 alle Funktionen sind auch als *Actions* vorhanden
+
+### HmIP_RGBW
+
+`HmIPRGBW_SetPower(int $InstanceID, bool $value)`<br>
+Schaltet das Licht ein (100 %) bzw. aus.
+
+`HmIPRGBW_SetBrightness(int $InstanceID, float $value)`<br>
+Setzt die Helligkeit (0..1).
+
+`HmIPRGBW_SetColor(int $InstanceID, int $value)`<br>
+Setzt die Farbe als RGB-Wert (`0xRRGGBB`).
+
+`HmIPRGBW_SetColorTemp(int $InstanceID, int $value)`<br>
+Setzt die Farbtemperatur in Kelvin bei unveränderter Helligkeit.
+
+`HmIPRGBW_StartWakeUpLight(int $InstanceID)`<br>
+Startet den Lichtwecker mit den Einstellungen der Instanz.
+
+`HmIPRGBW_StopWakeUpLight(int $InstanceID)`<br>
+Beendet einen laufenden Lichtwecker; das Licht bleibt im aktuellen Zustand.
+
+`HmIPRGBW_FadeOutLight(int $InstanceID, int $ramp_time)`<br>
+Blendet das Licht innerhalb von *ramp_time* Sekunden aus.
+
+Schalten, Helligkeit, Farbe, Farbtemperatur und Ausblenden brechen einen laufenden Lichtwecker ab.
+Lichtwecker und Ausblenden sind auch als *Actions* vorhanden.
 
 ## 5. Konfiguration
 
@@ -124,7 +157,7 @@ alle Funktionen sind auch als *Actions* vorhanden
 | Channel 3                    |          |              | Kanal 3 der HmIP-WRCD-Instanz |
 | Channel 0                    |          |              | Kanal 0 der HmIP-WRCD-Instanz |
 |                              |          |              | |
-| Verzögerung vor Übertragung  | int      | 5            | Verzögerung vor einer Übertraung in Sekunden um ggfs. erfolgende häufigere Änderungen anzufangen |
+| Verzögerung vor Übertragung  | int      | 5            | Verzögerung vor einer Übertragung in Sekunden, um ggfs. erfolgende häufigere Änderungen abzufangen |
 | Pause zwischen Übertragungen | int      | 5            | Pause zwischen zwei Übertragungen |
 
 #### Aktionen
@@ -133,20 +166,46 @@ alle Funktionen sind auch als *Actions* vorhanden
 | :------------------------- | :----------- |
 | Neu übertragen             | erneute Übertragung des im Modul dokumentierten Zustands an das Gerät |
 
+### HmIP_RGBW
+
+#### Properties
+
+| Eigenschaft                  | Typ      | Standardwert | Beschreibung |
+| :--------------------------- | :------  | :----------- | :----------- |
+| Instanz deaktivieren         | boolean  | false        | Instanz temporär deaktivieren |
+|                              |          |              | |
+| Channel 1                    |          |              | Kanal 1 der HmIP-RGBW-Instanz (Dimmer) |
+| Channel 0                    |          |              | Kanal 0 der HmIP-RGBW-Instanz |
+|                              |          |              | |
+| Lichtwecker: Variante        | int      | 1            | Farbverlauf (1..3) |
+| Lichtwecker: Dauer           | int      | 30           | Dauer in Minuten |
+| Lichtwecker: Schrittweite    | int      | 30           | Abstand der Schritte in Sekunden |
+| Lichtwecker: min. Helligkeit | int      | 1            | Helligkeit zu Beginn in % |
+| Lichtwecker: max. Helligkeit | int      | 100          | Helligkeit am Ende in % |
+
+#### Variablen
+
+| Ident      | Bezeichnung    | Typ     | Profil            |
+| :--------- | :------------- | :------ | :---------------- |
+| Power      | Zustand        | boolean | ~Switch           |
+| Brightness | Helligkeit     | float   | ~Intensity.1      |
+| Color      | Farbe          | int     | ~HexColor         |
+| ColorTemp  | Farbtemperatur | int     | HmIPRGBW.Kelvin   |
+
+Die Variablen werden bei Änderungen am Gerät (HUE, SATURATION, LEVEL) aktualisiert.
+
 ### Variablenprofile
 
 Es werden folgende Variablenprofile angelegt:
-* Boolean<br>
 * Integer<br>
-* Float<br>
-* String<br>
+HmIPRGBW.Kelvin
 
 ## 6. Anhang
 
 ### GUIDs
 - Modul: `{C2E2C3CE-D6D5-F717-F9FB-6EB9785D8ED1}`
 - Instanzen:
-  - HmIP_WRCD: `{B052AEAB-2687-02EB-DF40-74191E242A0B}`
+  - HmIP_WRCD: `{F90B5EDE-9F48-58D2-9E0D-7D784C2CE6CA}`
   - HmIP_RGBW: `{872EE086-0F1E-C7F3-14A6-654869563581}`
 - Nachrichten:
 
@@ -154,28 +213,4 @@ Es werden folgende Variablenprofile angelegt:
 
 ## 7. Versions-Historie
 
-- 1.6 @ 26.10.2026 12:52
-  - Neu: Modul HmIP_RGBW hinzugefügt
-  - Fix: kleine optische Überarbeitung der Konfigurationsmaske von HmIP_WRCD
-
-- 1.5 @ 09.05.2026 11:36
-  - Fix: Änderung von deprecated php code
-  - update submodule CommonStubs
-
-- 1.4 @ 27.03.2026 09:55
-  - Fix: Anpassung für IPS 9
-
-- 1.3 @ 22.12.2024 12:12
-  - Verbesserung: README angepasst
-  - update submodule CommonStubs
-
-- 1.2 @ 06.02.2024 09:46
-  - Verbesserung: Angleichung interner Bibliotheken anlässlich IPS 7
-  - update submodule CommonStubs
-
-- 1.1 @ 03.11.2023 11:06
-  - Neu: Ermittlung von Speicherbedarf und Laufzeit (aktuell und für 31 Tage) und Anzeige im Panel "Information"
-  - update submodule CommonStubs
-
-- 1.0 @ 07.07.2023 12:17
-  - Initiale Version
+Siehe [CHANGELOG.md](CHANGELOG.md).

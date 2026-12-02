@@ -61,17 +61,44 @@ class HmIPRGBW extends IPSModule
         parent::MessageSink($timestamp, $senderID, $message, $data);
 
         if ($message == IPS_KERNELMESSAGE && $data[0] == KR_READY) {
-            $instID = $this->ReadPropertyInteger('chan1_instID');
-            foreach (['HUE', 'SATURATION', 'LEVEL'] as $ident) {
-                @$varID = IPS_GetObjectIDByIdent($ident, $instID);
-                if (IPS_VariableExists($varID)) {
-                    $this->RegisterMessage($varID, VM_UPDATE);
-                }
+            if ($this->GetStatus() == IS_ACTIVE) {
+                $this->RegisterDeviceMessages();
             }
         }
 
         if (IPS_GetKernelRunlevel() == KR_READY && $message == VM_UPDATE && $data[1] == true /* changed */) {
+            if ($this->GetStatus() != IS_ACTIVE) {
+                return;
+            }
+            if (in_array($senderID, $this->DeviceVariableIDs()) == false) {
+                $this->SendDebug(__FUNCTION__, 'ignore VM_UPDATE of foreign variable ' . $senderID, 0);
+                return;
+            }
             $this->SyncFromDevice();
+        }
+    }
+
+    // IDs der Geräte-Variablen von Kanal 1, deren Änderung die eigenen Variablen nachführt
+    private function DeviceVariableIDs()
+    {
+        $varIDs = [];
+        $instID = $this->ReadPropertyInteger('chan1_instID');
+        if (IPS_InstanceExists($instID) == false) {
+            return $varIDs;
+        }
+        foreach (['HUE', 'SATURATION', 'LEVEL'] as $ident) {
+            @$varID = IPS_GetObjectIDByIdent($ident, $instID);
+            if ($varID != false && IPS_VariableExists($varID)) {
+                $varIDs[] = $varID;
+            }
+        }
+        return $varIDs;
+    }
+
+    private function RegisterDeviceMessages()
+    {
+        foreach ($this->DeviceVariableIDs() as $varID) {
+            $this->RegisterMessage($varID, VM_UPDATE);
         }
     }
 
@@ -105,6 +132,9 @@ class HmIPRGBW extends IPSModule
         ];
         $this->MaintainReferences($propertyNames);
 
+        // Anmeldungen (ggfs. noch für ein zuvor konfiguriertes Gerät) entfernen, neu angemeldet wird nur im aktiven Zustand
+        $this->UnregisterMessages([VM_UPDATE]);
+
         if ($this->CheckPrerequisites() != false) {
             $this->MaintainTimer('TimerWakeUpLight', 0);
             $this->WriteAttributeString('wakeup_light_params', json_encode([]));
@@ -134,7 +164,7 @@ class HmIPRGBW extends IPSModule
         $this->MaintainAction('Brightness', true);
         $this->MaintainVariable('Color', $this->Translate('Color'), VARIABLETYPE_INTEGER, '~HexColor', $vpos++, true);
         $this->MaintainAction('Color', true);
-        $this->MaintainVariable('ColorTemp', $this->Translate('Color temperatur'), VARIABLETYPE_INTEGER, 'HmIPRGBW.Kelvin', $vpos++, true);
+        $this->MaintainVariable('ColorTemp', $this->Translate('Color temperature'), VARIABLETYPE_INTEGER, 'HmIPRGBW.Kelvin', $vpos++, true);
         $this->MaintainAction('ColorTemp', true);
 
         $module_disable = $this->ReadPropertyBoolean('module_disable');
@@ -148,14 +178,7 @@ class HmIPRGBW extends IPSModule
         $this->MaintainStatus(IS_ACTIVE);
 
         if (IPS_GetKernelRunlevel() == KR_READY) {
-            $instID = $this->ReadPropertyInteger('chan1_instID');
-            foreach (['HUE', 'SATURATION', 'LEVEL'] as $ident) {
-                @$varID = IPS_GetObjectIDByIdent($ident, $instID);
-                if (IPS_VariableExists($varID)) {
-                    $this->RegisterMessage($varID, VM_UPDATE);
-                }
-            }
-
+            $this->RegisterDeviceMessages();
             $this->SyncFromDevice();
         }
     }
@@ -223,33 +246,33 @@ class HmIPRGBW extends IPSModule
                 [
                     'type'    => 'NumberSpinner',
                     'name'    => 'wakeup_light_duration',
-                    'minumum' => 1,
+                    'minimum' => 1,
                     'maximum' => 60,
-                    'auffix'  => 'Minutes',
+                    'suffix'  => 'Minutes',
                     'caption' => 'Duration'
                 ],
                 [
                     'type'    => 'NumberSpinner',
                     'name'    => 'wakeup_light_step_delay',
-                    'minumum' => 1,
+                    'minimum' => 1,
                     'maximum' => 60,
-                    'auffix'  => 'Seconds',
+                    'suffix'  => 'Seconds',
                     'caption' => 'Step delay'
                 ],
                 [
                     'type'    => 'NumberSpinner',
                     'name'    => 'wakeup_light_min_brightness',
-                    'minumum' => 0,
+                    'minimum' => 0,
                     'maximum' => 100,
-                    'auffix'  => '%',
+                    'suffix'  => '%',
                     'caption' => 'Minimum brightness'
                 ],
                 [
                     'type'    => 'NumberSpinner',
                     'name'    => 'wakeup_light_max_brightness',
-                    'minumum' => 0,
+                    'minimum' => 0,
                     'maximum' => 100,
-                    'auffix'  => '%',
+                    'suffix'  => '%',
                     'caption' => 'Maximum brightness'
                 ],
             ],
@@ -412,7 +435,7 @@ class HmIPRGBW extends IPSModule
         }
 
         $k = $this->RGB2Kelvin($rgb['R'], $rgb['G'], $rgb['B']);
-        if ($k != $this->GetValue('ColorTemp')) {
+        if ($k !== false && $k != $this->GetValue('ColorTemp')) {
             $this->SetValue('ColorTemp', $k);
         }
     }
@@ -424,70 +447,41 @@ class HmIPRGBW extends IPSModule
             return false;
         }
 
-        if (IPS_SemaphoreEnter($this->SemaphoreID, $this->SemaphoreTM) == false) {
-            $this->SendDebug(__FUNCTION__, 'unable to lock sempahore ' . $this->SemaphoreID, 0);
+        if ($this->InterruptWakeUpLight() == false) {
             return false;
         }
 
         $level = $val ? 100 : 0;
-        $ramp_time = 0;
-
-        $paramV = @json_decode((string) $this->ReadAttributeString('wakeup_light_params'), true);
-        $step = (int) $this->GetArrayElem($paramV, 'step', 0);
-        if ($step > 0) {
-            $this->WriteAttributeString('wakeup_light_params', json_encode([]));
-            $this->MaintainTimer('TimerWakeUpLight', 0);
-        }
-
-        IPS_SemaphoreLeave($this->SemaphoreID);
-
-        if ($step > 0) {
-            $this->SendDebug(__FUNCTION__, 'interrupted WakeUpLight', 0);
-
-            $msg = 'interrupted WakeUpLight';
-            $this->AddModuleActivity($msg, self::$ModuleActivityLines);
-        }
-
-        $instID = $this->ReadPropertyInteger('chan1_instID');
-        $ident = 'COMBINED_PARAMETER';
-
-        $paramV = [
-            'L=' . $level,			// Helligkeit
-            'OT=0',					// Einschaltzeit
-            'RT=' . $ramp_time,		// Rampenzeit beim Einschalten (sec)
-            'RTTOV=0',				// Rampenzeit beim Ausschalten
-            'RTTOU=0',				// Einheit von RTTOV (0=sec, 1=min, 3=msec)
-        ];
-        $paramS = implode(',', $paramV);
-
-        $r = @HM_WriteValueString($instID, $ident, $paramS);
-        if ($r == false) {
-            $msg = 'HM_WriteValueString(' . $instID . ', \'' . $ident . '\', ' . $paramS . ') failed';
-            $this->SendDebug(__FUNCTION__, $msg, 0);
-            return false;
-        } else {
-            $msg = 'HM_WriteValueString(' . $instID . ', \'' . $ident . '\', ' . $paramS . ') succed';
-            $this->SendDebug(__FUNCTION__, $msg, 0);
-            return true;
-        }
-
-        return $r;
+        return $this->TransmitLevel($level, 0);
     }
 
     public function SetBrightness(float $val)
     {
+        if ($val < 0 || $val > 1) {
+            $this->SendDebug(__FUNCTION__, 'brightness ' . $val . ' is not between 0..1', 0);
+            return false;
+        }
+
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
             return false;
         }
 
-        if (IPS_SemaphoreEnter($this->SemaphoreID, $this->SemaphoreTM) == false) {
-            $this->SendDebug(__FUNCTION__, 'unable to lock sempahore ' . $this->SemaphoreID, 0);
+        if ($this->InterruptWakeUpLight() == false) {
             return false;
         }
 
-        $level = $val * 100;
-        $ramp_time = 0;
+        $level = (int) round($val * 100);
+        return $this->TransmitLevel($level, 0);
+    }
+
+    // bricht einen laufenden Lichtwecker ab; false nur, wenn die Semaphore nicht belegt werden konnte
+    private function InterruptWakeUpLight()
+    {
+        if (IPS_SemaphoreEnter($this->SemaphoreID, $this->SemaphoreTM) == false) {
+            $this->SendDebug(__FUNCTION__, 'unable to lock semaphore ' . $this->SemaphoreID, 0);
+            return false;
+        }
 
         $paramV = @json_decode((string) $this->ReadAttributeString('wakeup_light_params'), true);
         $step = (int) $this->GetArrayElem($paramV, 'step', 0);
@@ -505,6 +499,12 @@ class HmIPRGBW extends IPSModule
             $this->AddModuleActivity($msg, self::$ModuleActivityLines);
         }
 
+        return true;
+    }
+
+    // setzt nur die Helligkeit (0..100 %), Farbe bleibt unverändert
+    private function TransmitLevel(int $level, int $ramp_time)
+    {
         $instID = $this->ReadPropertyInteger('chan1_instID');
         $ident = 'COMBINED_PARAMETER';
 
@@ -522,13 +522,11 @@ class HmIPRGBW extends IPSModule
             $msg = 'HM_WriteValueString(' . $instID . ', \'' . $ident . '\', ' . $paramS . ') failed';
             $this->SendDebug(__FUNCTION__, $msg, 0);
             return false;
-        } else {
-            $msg = 'HM_WriteValueString(' . $instID . ', \'' . $ident . '\', ' . $paramS . ') succed';
-            $this->SendDebug(__FUNCTION__, $msg, 0);
-            return true;
         }
 
-        return $r;
+        $msg = 'HM_WriteValueString(' . $instID . ', \'' . $ident . '\', ' . $paramS . ') succeeded';
+        $this->SendDebug(__FUNCTION__, $msg, 0);
+        return true;
     }
 
     public function SetColor(int $val)
@@ -574,15 +572,15 @@ class HmIPRGBW extends IPSModule
         }
 
         if ($level < 0 || $level > 100) {
-            $this->SendDebug(__FUNCTION__, 'level $level is not between 0..100 %', 0);
+            $this->SendDebug(__FUNCTION__, 'level ' . $level . ' is not between 0..100 %', 0);
             return false;
         }
         if ($hue < 0 || $hue > 360) {
-            $this->SendDebug(__FUNCTION__, 'hue $hue is not between 0..360 °', 0);
+            $this->SendDebug(__FUNCTION__, 'hue ' . $hue . ' is not between 0..360 °', 0);
             return false;
         }
         if ($saturation < 0 || $saturation > 100) {
-            $this->SendDebug(__FUNCTION__, 'saturation $saturation is not between 0..100 %', 0);
+            $this->SendDebug(__FUNCTION__, 'saturation ' . $saturation . ' is not between 0..100 %', 0);
             return false;
         }
 
@@ -606,7 +604,7 @@ class HmIPRGBW extends IPSModule
             $this->SendDebug(__FUNCTION__, $msg, 0);
             return false;
         } else {
-            $msg = 'HM_WriteValueString(' . $instID . ', \'' . $ident . '\', ' . $paramS . ') succed';
+            $msg = 'HM_WriteValueString(' . $instID . ', \'' . $ident . '\', ' . $paramS . ') succeeded';
             $this->SendDebug(__FUNCTION__, $msg, 0);
             return true;
         }
@@ -646,8 +644,8 @@ class HmIPRGBW extends IPSModule
         // 1. Eingrenzung des Fortschritts zur Sicherheit
         $progress = max(0.0, min(1.0, $progress));
 
-        $maxBrightness = max(0.0, min(1.0, round($maxBrightness / 100)));
-        $minBrightness = max(0.01, min($maxBrightness, round($minBrightness / 100)));
+        $maxBrightness = max(0.0, min(1.0, $maxBrightness / 100));
+        $minBrightness = max(0.01, min($maxBrightness, $minBrightness / 100));
         // Falls das gewünschte Maximum unter dem Minimum liegt, passen wir das Minimum an
         if ($minBrightness >= $maxBrightness) {
             $minBrightness = $maxBrightness * 0.2;
@@ -768,24 +766,41 @@ class HmIPRGBW extends IPSModule
         }
 
         if (IPS_SemaphoreEnter($this->SemaphoreID, $this->SemaphoreTM) == false) {
-            $this->SendDebug(__FUNCTION__, 'unable to lock sempahore ' . $this->SemaphoreID, 0);
+            $this->SendDebug(__FUNCTION__, 'unable to lock semaphore ' . $this->SemaphoreID, 0);
             return false;
         }
 
         $paramV = @json_decode((string) $this->ReadAttributeString('wakeup_light_params'), true);
         $step = (int) $this->GetArrayElem($paramV, 'step', 0);
         if ($step > 0) {
-            IPS_SemaphoreLeave($this->SemaphoreID);
+            // ein Lauf gilt als hängengeblieben, wenn sein Ende (plus Puffer) längst vorbei ist
+            $old_start_ts = (int) $this->GetArrayElem($paramV, 'start_ts', 0);
+            $old_duration = (int) $this->GetArrayElem($paramV, 'duration', 0);
+            $old_step_delay = (int) $this->GetArrayElem($paramV, 'step_delay', 0);
+            if (time() <= $old_start_ts + $old_duration + 2 * $old_step_delay) {
+                IPS_SemaphoreLeave($this->SemaphoreID);
 
-            $this->SendDebug(__FUNCTION__, 'almost active WakeUp  step=' . $step . ', parameters=' . print_r($paramV, true), 0);
-            return false;
+                $this->SendDebug(__FUNCTION__, 'already active WakeUp step=' . $step . ', parameters=' . print_r($paramV, true), 0);
+                return false;
+            }
+            $this->SendDebug(__FUNCTION__, 'discard stale WakeUp step=' . $step . ', parameters=' . print_r($paramV, true), 0);
+            $this->AddModuleActivity('discarded stale WakeUpLight', self::$ModuleActivityLines);
         }
 
         $step = 0;
         $start_ts = time();
         $duration = $this->ReadPropertyInteger('wakeup_light_duration') * 60;
         $step_delay = $this->ReadPropertyInteger('wakeup_light_step_delay');
-        $n_steps = round($duration / $step_delay);
+        if ($duration <= 0 || $step_delay <= 0) {
+            $this->WriteAttributeString('wakeup_light_params', json_encode([]));
+            $this->MaintainTimer('TimerWakeUpLight', 0);
+
+            IPS_SemaphoreLeave($this->SemaphoreID);
+
+            $this->SendDebug(__FUNCTION__, 'invalid duration ' . $duration . 's or step delay ' . $step_delay . 's', 0);
+            return false;
+        }
+        $n_steps = (int) round($duration / $step_delay);
         $min_brightness = $this->ReadPropertyInteger('wakeup_light_min_brightness');
         $max_brightness = $this->ReadPropertyInteger('wakeup_light_max_brightness');
         if ($min_brightness == 0) {
@@ -854,7 +869,7 @@ class HmIPRGBW extends IPSModule
         }
 
         if (IPS_SemaphoreEnter($this->SemaphoreID, $this->SemaphoreTM) == false) {
-            $this->SendDebug(__FUNCTION__, 'unable to lock sempahore ' . $this->SemaphoreID, 0);
+            $this->SendDebug(__FUNCTION__, 'unable to lock semaphore ' . $this->SemaphoreID, 0);
             return false;
         }
 
@@ -886,6 +901,15 @@ class HmIPRGBW extends IPSModule
         $duration = (int) $this->GetArrayElem($paramV, 'duration', 0);
         $min_brightness = (int) $this->GetArrayElem($paramV, 'min_brightness', 0);
         $max_brightness = (int) $this->GetArrayElem($paramV, 'max_brightness', 0);
+        if ($duration <= 0 || $step_delay <= 0) {
+            $this->WriteAttributeString('wakeup_light_params', json_encode([]));
+            $this->MaintainTimer('TimerWakeUpLight', 0);
+
+            IPS_SemaphoreLeave($this->SemaphoreID);
+
+            $this->SendDebug(__FUNCTION__, 'invalid parameters ' . print_r($paramV, true), 0);
+            return false;
+        }
 
         $secs = $step * $step_delay;
         $progress = $secs > 0 ? $secs / $duration : 0;
@@ -903,7 +927,7 @@ class HmIPRGBW extends IPSModule
                 $st = 'transmission failed';
             }
         } else {
-            $st = 'unchanged, no transmision';
+            $st = 'unchanged, no transmission';
         }
 
         $_progress = round($progress * 100, 0);
@@ -939,7 +963,7 @@ class HmIPRGBW extends IPSModule
     public function StopWakeUpLight()
     {
         if (IPS_SemaphoreEnter($this->SemaphoreID, $this->SemaphoreTM) == false) {
-            $this->SendDebug(__FUNCTION__, 'unable to lock sempahore ' . $this->SemaphoreID, 0);
+            $this->SendDebug(__FUNCTION__, 'unable to lock semaphore ' . $this->SemaphoreID, 0);
             return false;
         }
 
@@ -968,7 +992,7 @@ class HmIPRGBW extends IPSModule
     public function FadeOutLight(int $ramp_time)
     {
         if ($ramp_time < 0) {
-            $this->SendDebug(__FUNCTION__, 'ramp time $ramp_time is < 0', 0);
+            $this->SendDebug(__FUNCTION__, 'ramp time ' . $ramp_time . ' is < 0', 0);
             return false;
         }
 
@@ -977,51 +1001,11 @@ class HmIPRGBW extends IPSModule
             return false;
         }
 
-        if (IPS_SemaphoreEnter($this->SemaphoreID, $this->SemaphoreTM) == false) {
-            $this->SendDebug(__FUNCTION__, 'unable to lock sempahore ' . $this->SemaphoreID, 0);
+        if ($this->InterruptWakeUpLight() == false) {
             return false;
         }
 
-        $paramV = @json_decode((string) $this->ReadAttributeString('wakeup_light_params'), true);
-        $step = (int) $this->GetArrayElem($paramV, 'step', 0);
-        if ($step > 0) {
-            $this->WriteAttributeString('wakeup_light_params', json_encode([]));
-            $this->MaintainTimer('TimerWakeUpLight', 0);
-        }
-
-        IPS_SemaphoreLeave($this->SemaphoreID);
-
-        if ($step > 0) {
-            $this->SendDebug(__FUNCTION__, 'interrupted WakeUpLight', 0);
-
-            $msg = 'interrupted WakeUpLight';
-            $this->AddModuleActivity($msg, self::$ModuleActivityLines);
-        }
-
-        $instID = $this->ReadPropertyInteger('chan1_instID');
-        $ident = 'COMBINED_PARAMETER';
-
-        $paramV = [
-            'L=0',					// Helligkeit
-            'OT=0',					// Einschaltzeit
-            'RT=' . $ramp_time,		// Rampenzeit beim Einschalten (sec)
-            'RTTOV=0',				// Rampenzeit beim Ausschalten
-            'RTTOU=0',				// Einheit von RTTOV (0=sec, 1=min, 3=msec)
-        ];
-        $paramS = implode(',', $paramV);
-
-        $r = @HM_WriteValueString($instID, $ident, $paramS);
-        if ($r == false) {
-            $msg = 'HM_WriteValueString(' . $instID . ', \'' . $ident . '\', ' . $paramS . ') failed';
-            $this->SendDebug(__FUNCTION__, $msg, 0);
-            return false;
-        } else {
-            $msg = 'HM_WriteValueString(' . $instID . ', \'' . $ident . '\', ' . $paramS . ') succed';
-            $this->SendDebug(__FUNCTION__, $msg, 0);
-            return true;
-        }
-
-        return true;
+        return $this->TransmitLevel(0, $ramp_time);
     }
 
     // RGB in RGBW umrechnen
@@ -1159,7 +1143,7 @@ class HmIPRGBW extends IPSModule
         return [
             'H' => (int) round($h),
             'S' => (int) round($s * 100),
-            'V' => (int) $brightness,
+            'V' => (int) $v,
         ];
     }
 

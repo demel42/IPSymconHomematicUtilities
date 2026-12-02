@@ -1,0 +1,45 @@
+# Versions-Historie
+
+- 1.7 @ 02.12.2026 08:23
+  - Fix: HmIP_RGBW: Lichtwecker berücksichtigt minimale und maximale Helligkeit korrekt (bisher blieb das Licht bei einer maximalen Helligkeit unter 50 % aus, sonst immer 100 %)
+  - Fix: HmIP_RGBW: Konfigurationsformular: Minimum und Einheit der Lichtwecker-Einstellungen werden angezeigt bzw. beachtet; Dauer bzw. Schrittweite 0 führt nicht mehr zu einem Fehler
+  - Fix: HmIP_RGBW: ein hängengebliebener Lichtwecker (z. B. nach einem Abbruch) verhindert keinen Neustart mehr
+  - Fix: HmIP_RGBW: Farbtemperatur wird bei ausgeschaltetem Licht nicht mehr mit einem ungültigen Wert beschrieben
+  - Fix: HmIP_RGBW: Helligkeit wird ganzzahlig übertragen und auf den Bereich 0..1 geprüft
+  - Fix: HmIP_RGBW: Farbtemperatur übernimmt die Helligkeit begrenzt auf 0..100 %
+  - Fix: HmIP_RGBW: nach einem Wechsel von „Channel 1“ reagiert die Instanz nicht mehr auf Änderungen am bisherigen Gerät; deaktivierte bzw. fehlerhaft konfigurierte Instanzen übernehmen keine Werte vom Gerät
+  - Fix: HmIP_WRCD: Übertragung nur eines Signals (ohne Textzeilen) erzeugte eine Warnung
+  - Fix: HmIP_WRCD: Übertragen ("Deliver") bei inaktiver bzw. fehlerhaft konfigurierter Instanz wird abgewiesen
+  - Neu: HmIP_WRCD: Hinweis im Debug bei zu langem Text bzw. Zeichen, die die Übertragung stören können
+  - Änderung: Versions-Historie aus README.md in CHANGELOG.md verschoben
+  - Änderung: README ergänzt (HmIP_RGBW) und korrigiert (u. a. GUID von HmIP_WRCD)
+  - interne Änderungen
+  - update submodule CommonStubs
+    - GetArrayElem() liefert bei Nicht-Array den Default
+    - neu: GetOAuthState(), CheckOAuthState(), ClearOAuthState()
+
+- 1.6 @ 26.10.2026 12:52
+  - Neu: Modul HmIP_RGBW hinzugefügt
+  - Fix: kleine optische Überarbeitung der Konfigurationsmaske von HmIP_WRCD
+
+- 1.5 @ 09.05.2026 11:36
+  - Fix: Änderung von deprecated php code
+  - update submodule CommonStubs
+
+- 1.4 @ 27.03.2026 09:55
+  - Fix: Anpassung für IPS 9
+
+- 1.3 @ 22.12.2024 12:12
+  - Verbesserung: README angepasst
+  - update submodule CommonStubs
+
+- 1.2 @ 06.02.2024 09:46
+  - Verbesserung: Angleichung interner Bibliotheken anlässlich IPS 7
+  - update submodule CommonStubs
+
+- 1.1 @ 03.11.2023 11:06
+  - Neu: Ermittlung von Speicherbedarf und Laufzeit (aktuell und für 31 Tage) und Anzeige im Panel "Information"
+  - update submodule CommonStubs
+
+- 1.0 @ 07.07.2023 12:17
+  - Initiale Version
