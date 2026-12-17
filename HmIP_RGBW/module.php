@@ -46,10 +46,10 @@ class HmIPRGBW extends IPSModule
 
         $this->RegisterAttributeString('wakeup_light_params', json_encode([]));
 
+        $this->RegisterPresentationProperty();
+
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
-
-        $this->InstallVarProfiles(false);
 
         $this->RegisterTimer('TimerWakeUpLight', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "LoopWakeUpLight", "");');
 
@@ -126,6 +126,11 @@ class HmIPRGBW extends IPSModule
     {
         parent::ApplyChanges();
 
+        // Variablenprofile nur ohne Darstellungen anlegen; vorhandene bleiben erhalten
+        if ($this->UsePresentation() == false) {
+            $this->InstallVarProfiles(false);
+        }
+
         $propertyNames = [
             'chan0_instID',
             'chan1_instID',
@@ -158,13 +163,13 @@ class HmIPRGBW extends IPSModule
 
         $vpos = 1;
 
-        $this->MaintainVariable('Power', $this->Translate('Power'), VARIABLETYPE_BOOLEAN, '~Switch', $vpos++, true);
+        $this->CommonMaintainVariable('Power', $this->Translate('Power'), VARIABLETYPE_BOOLEAN, '~Switch', $vpos++, true, true);
         $this->MaintainAction('Power', true);
-        $this->MaintainVariable('Brightness', $this->Translate('Brightness'), VARIABLETYPE_FLOAT, '~Intensity.1', $vpos++, true);
+        $this->CommonMaintainVariable('Brightness', $this->Translate('Brightness'), VARIABLETYPE_FLOAT, '~Intensity.1', $vpos++, true, true);
         $this->MaintainAction('Brightness', true);
-        $this->MaintainVariable('Color', $this->Translate('Color'), VARIABLETYPE_INTEGER, '~HexColor', $vpos++, true);
+        $this->CommonMaintainVariable('Color', $this->Translate('Color'), VARIABLETYPE_INTEGER, '~HexColor', $vpos++, true, true);
         $this->MaintainAction('Color', true);
-        $this->MaintainVariable('ColorTemp', $this->Translate('Color temperature'), VARIABLETYPE_INTEGER, 'HmIPRGBW.Kelvin', $vpos++, true);
+        $this->CommonMaintainVariable('ColorTemp', $this->Translate('Color temperature'), VARIABLETYPE_INTEGER, 'HmIPRGBW.Kelvin', $vpos++, true, true);
         $this->MaintainAction('ColorTemp', true);
 
         $module_disable = $this->ReadPropertyBoolean('module_disable');
@@ -278,6 +283,8 @@ class HmIPRGBW extends IPSModule
             ],
         ];
 
+        $formElements[] = $this->GetPresentationFormItem();
+
         return $formElements;
     }
 
@@ -288,7 +295,7 @@ class HmIPRGBW extends IPSModule
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             $formActions[] = $this->GetCompleteUpdateFormAction();
 
-            $formActions[] = $this->GetInformationFormAction();
+            $formActions[] = $this->GetInformationFormItem();
             $formActions[] = $this->GetReferencesFormAction();
 
             return $formActions;
@@ -300,6 +307,7 @@ class HmIPRGBW extends IPSModule
             'expanded'  => false,
             'items'     => [
                 $this->GetInstallVarProfilesFormItem(),
+                $this->GetInformationFormItem(),
             ],
         ];
 
@@ -314,7 +322,6 @@ class HmIPRGBW extends IPSModule
             ]
         ];
 
-        $formActions[] = $this->GetInformationFormAction();
         $formActions[] = $this->GetReferencesFormAction();
         $formActions[] = $this->GetModuleActivityFormAction();
 

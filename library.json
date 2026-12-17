@@ -4,9 +4,9 @@
 	"author": "Ch. Damsky",
 	"url": "https://github.com/demel42/IPSymconHomematicUtilities",
 	"compatibility": {
-		"version": "6.0"
+		"version": "8.0"
 	},
-	"version": "1.7",
-	"build": 16,
-	"date": 1796196225
+	"version": "1.8",
+	"build": 17,
+	"date": 1797518226
 }

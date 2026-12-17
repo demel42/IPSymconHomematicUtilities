@@ -53,10 +53,10 @@ class HmIPWRCD extends IPSModule
         $this->RegisterAttributeInteger('step', self::$STEP_NEW);
         $this->RegisterAttributeString('last_parameter', json_encode([]));
 
+        $this->RegisterPresentationProperty();
+
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
-
-        $this->InstallVarProfiles(false);
 
         $this->RegisterTimer('TimerLoop', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "TimerLoop", "");');
 
@@ -122,7 +122,7 @@ class HmIPWRCD extends IPSModule
 
         $vpos = 1;
 
-        $this->MaintainVariable('LastSync', $this->Translate('Last sync'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
+        $this->CommonMaintainVariable('LastSync', $this->Translate('Last sync'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true, false);
 
         $module_disable = $this->ReadPropertyBoolean('module_disable');
         if ($module_disable) {
@@ -300,6 +300,8 @@ class HmIPWRCD extends IPSModule
             ],
         ];
 
+        $formElements[] = $this->GetPresentationFormItem();
+
         return $formElements;
     }
 
@@ -310,7 +312,7 @@ class HmIPWRCD extends IPSModule
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             $formActions[] = $this->GetCompleteUpdateFormAction();
 
-            $formActions[] = $this->GetInformationFormAction();
+            $formActions[] = $this->GetInformationFormItem();
             $formActions[] = $this->GetReferencesFormAction();
 
             return $formActions;
@@ -328,6 +330,7 @@ class HmIPWRCD extends IPSModule
             'expanded'  => false,
             'items'     => [
                 $this->GetInstallVarProfilesFormItem(),
+                $this->GetInformationFormItem(),
             ],
         ];
 
@@ -342,7 +345,6 @@ class HmIPWRCD extends IPSModule
             ]
         ];
 
-        $formActions[] = $this->GetInformationFormAction();
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;

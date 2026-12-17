@@ -1,5 +1,16 @@
 # Versions-Historie
 
+- 1.8 @ 17.12.2026 15:37
+  - Neu: optional Darstellungen statt Variablenprofilen (ab Symcon 9.0; Voreinstellung bei neuen Instanzen); bei Darstellungen werden keine Variablenprofile mehr angelegt, nicht mehr benutzte lassen sich im Experten-Bereich löschen
+  - Änderung: Konfigurationsformular: Modul-Informationen und Ressourcenverbrauch im Experten-Bereich, Version in der Kopfzeile
+  - Änderung: Variablenprofile werden erst beim Übernehmen der Konfiguration (HmIP_RGBW) angelegt
+  - Änderung: Mindestversion Symcon 8.0
+  - update submodule CommonStubs
+    - Darstellungen statt Variablenprofilen
+    - Formular: Panel „Protokollierung und Debug“, Modul-Informationen als Dialog und auch im Debug
+    - Darstellungen: negative Werte in roter Schrift (nicht bei dBm), Wertanzeige mit Abstufung der Einheit, als Dauer bzw. als Datenrate
+    - Prüfung von Werten gegen die Profil-Definition auch ohne angelegtes Variablenprofil
+
 - 1.7 @ 02.12.2026 08:23
   - Fix: HmIP_RGBW: Lichtwecker berücksichtigt minimale und maximale Helligkeit korrekt (bisher blieb das Licht bei einer maximalen Helligkeit unter 50 % aus, sonst immer 100 %)
   - Fix: HmIP_RGBW: Konfigurationsformular: Minimum und Einheit der Lichtwecker-Einstellungen werden angezeigt bzw. beachtet; Dauer bzw. Schrittweite 0 führt nicht mehr zu einem Fehler

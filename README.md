@@ -1,4 +1,4 @@
-[![IPS-Version](https://img.shields.io/badge/Symcon_Version-6.0+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![IPS-Version](https://img.shields.io/badge/Symcon_Version-8.0+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 ![Code](https://img.shields.io/badge/Code-PHP-blue.svg)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
@@ -23,7 +23,7 @@ Ergänzende Funktionen für Homematic-IP-Geräte, die auf den Instanzen der Home
 
 ## 2. Voraussetzungen
 
-- IP-Symcon ab Version 6.0
+- Symcon ab Version 8.0
 
 ## 3. Installation
 
@@ -159,12 +159,15 @@ Lichtwecker und Ausblenden sind auch als *Actions* vorhanden.
 |                              |          |              | |
 | Verzögerung vor Übertragung  | int      | 5            | Verzögerung vor einer Übertragung in Sekunden, um ggfs. erfolgende häufigere Änderungen abzufangen |
 | Pause zwischen Übertragungen | int      | 5            | Pause zwischen zwei Übertragungen |
+|                              |          |              | |
+| Darstellungen statt Variablenprofilen verwenden | boolean | _[1]_ | ab Symcon 9.0 _[1]_ |
 
 #### Aktionen
 
 | Bezeichnung                | Beschreibung |
 | :------------------------- | :----------- |
 | Neu übertragen             | erneute Übertragung des im Modul dokumentierten Zustands an das Gerät |
+| Experten-Bereich           | Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen, Modul-Informationen, Ressourcenverbrauch |
 
 ### HmIP_RGBW
 
@@ -182,6 +185,14 @@ Lichtwecker und Ausblenden sind auch als *Actions* vorhanden.
 | Lichtwecker: Schrittweite    | int      | 30           | Abstand der Schritte in Sekunden |
 | Lichtwecker: min. Helligkeit | int      | 1            | Helligkeit zu Beginn in % |
 | Lichtwecker: max. Helligkeit | int      | 100          | Helligkeit am Ende in % |
+|                              |          |              | |
+| Darstellungen statt Variablenprofilen verwenden | boolean | _[1]_ | ab Symcon 9.0 _[1]_ |
+
+#### Aktionen
+
+| Bezeichnung                | Beschreibung |
+| :------------------------- | :----------- |
+| Experten-Bereich           | Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen, Modul-Informationen, Ressourcenverbrauch |
 
 #### Variablen
 
@@ -192,11 +203,18 @@ Lichtwecker und Ausblenden sind auch als *Actions* vorhanden.
 | Color      | Farbe          | int     | ~HexColor         |
 | ColorTemp  | Farbtemperatur | int     | HmIPRGBW.Kelvin   |
 
+Mit Darstellungen (_[1]_) tritt an die Stelle des Profils die entsprechende Darstellung.
+
 Die Variablen werden bei Änderungen am Gerät (HUE, SATURATION, LEVEL) aktualisiert.
+
+_[1]_: Darstellungen statt Variablenprofilen<br>
+Variablen erhalten statt der Variablenprofile eine Darstellung (_Farbtemperatur_ als _Schieberegler_), ebenso die Variablen mit Standardprofilen (`~Switch` als _Schalter_, `~Intensity.1` als _Schieberegler_, `~HexColor` als _Farbe_, `~UnixTimestamp` als _Datum/Uhrzeit_).
+Bei Darstellungen legt das Modul keine Variablenprofile an; vorhandene bleiben erhalten und lassen sich im Experten-Bereich mit „Nicht mehr benutzte Variablenprofile löschen“ entfernen (nur Profile, die keine Variable mehr verwendet; Verwendung z. B. in Skripten wird nicht geprüft).
+Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Eine eigene Darstellung bzw. ein eigenes Profil an einer Variable hat Vorrang.
 
 ### Variablenprofile
 
-Es werden folgende Variablenprofile angelegt:
+Es werden folgende Variablenprofile angelegt (nur ohne Darstellungen, s. _[1]_):
 * Integer<br>
 HmIPRGBW.Kelvin
 
