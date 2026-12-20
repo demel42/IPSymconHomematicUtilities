@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/common.php';
 require_once __DIR__ . '/../libs/local.php';
 
-class HmIPRGBW extends IPSModule
+class HmIPRGBW extends IPSModuleStrict
 {
     use HomematicUtilities\StubsCommonLib;
     use HomematicUtilitiesLocalLib;
@@ -15,7 +15,7 @@ class HmIPRGBW extends IPSModule
 
     private static $ModuleActivityLines = 200;
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -29,7 +29,7 @@ class HmIPRGBW extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -56,7 +56,7 @@ class HmIPRGBW extends IPSModule
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
     }
 
-    public function Migrate($JSONData)
+    public function Migrate(string $JSONData): string
     {
         parent::Migrate($JSONData);
 
@@ -68,7 +68,7 @@ class HmIPRGBW extends IPSModule
         return $changed ? $this->MigrateEncode($data) : '';
     }
 
-    public function MessageSink($timestamp, $senderID, $message, $data)
+    public function MessageSink(int $timestamp, int $senderID, int $message, array $data): void
     {
         parent::MessageSink($timestamp, $senderID, $message, $data);
 
@@ -91,7 +91,7 @@ class HmIPRGBW extends IPSModule
     }
 
     // IDs der Geräte-Variablen von Kanal 1, deren Änderung die eigenen Variablen nachführt
-    private function DeviceVariableIDs()
+    private function DeviceVariableIDs(): array
     {
         $varIDs = [];
         $instID = $this->ReadPropertyInteger('chan1_instID');
@@ -107,14 +107,14 @@ class HmIPRGBW extends IPSModule
         return $varIDs;
     }
 
-    private function RegisterDeviceMessages()
+    private function RegisterDeviceMessages(): void
     {
         foreach ($this->DeviceVariableIDs() as $varID) {
             $this->RegisterMessage($varID, VM_UPDATE);
         }
     }
 
-    private function CheckModuleConfiguration()
+    private function CheckModuleConfiguration(): array
     {
         $r = [];
 
@@ -134,7 +134,7 @@ class HmIPRGBW extends IPSModule
         return $r;
     }
 
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -354,7 +354,7 @@ class HmIPRGBW extends IPSModule
         return $r;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->LocalRequestAction($ident, $value)) {
             return;
@@ -397,7 +397,7 @@ class HmIPRGBW extends IPSModule
         }
     }
 
-    private function RetrieveActiveHSV()
+    private function RetrieveActiveHSV(): false|array
     {
         $instID = $this->ReadPropertyInteger('chan1_instID');
 
@@ -429,7 +429,7 @@ class HmIPRGBW extends IPSModule
         ];
     }
 
-    private function SyncFromDevice()
+    private function SyncFromDevice(): void
     {
         $hsv = $this->RetrieveActiveHSV();
         if ($hsv == false) {
@@ -459,7 +459,7 @@ class HmIPRGBW extends IPSModule
         }
     }
 
-    public function SetPower(bool $val)
+    public function SetPower(bool $val): bool
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -474,7 +474,7 @@ class HmIPRGBW extends IPSModule
         return $this->TransmitLevel($level, 0);
     }
 
-    public function SetBrightness(float $val)
+    public function SetBrightness(float $val): bool
     {
         if ($val < 0 || $val > 1) {
             $this->SendDebug(__FUNCTION__, 'brightness ' . $val . ' is not between 0..1', 0);
@@ -495,7 +495,7 @@ class HmIPRGBW extends IPSModule
     }
 
     // bricht einen laufenden Lichtwecker ab; false nur, wenn die Semaphore nicht belegt werden konnte
-    private function InterruptWakeUpLight()
+    private function InterruptWakeUpLight(): bool
     {
         if (IPS_SemaphoreEnter($this->SemaphoreID, $this->SemaphoreTM) == false) {
             $this->SendDebug(__FUNCTION__, 'unable to lock semaphore ' . $this->SemaphoreID, 0);
@@ -522,7 +522,7 @@ class HmIPRGBW extends IPSModule
     }
 
     // setzt nur die Helligkeit (0..100 %), Farbe bleibt unverändert
-    private function TransmitLevel(int $level, int $ramp_time)
+    private function TransmitLevel(int $level, int $ramp_time): bool
     {
         $instID = $this->ReadPropertyInteger('chan1_instID');
         $ident = 'COMBINED_PARAMETER';
@@ -548,7 +548,7 @@ class HmIPRGBW extends IPSModule
         return true;
     }
 
-    public function SetColor(int $val)
+    public function SetColor(int $val): bool
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -562,7 +562,7 @@ class HmIPRGBW extends IPSModule
         return $r;
     }
 
-    public function SetColorTemp(int $val)
+    public function SetColorTemp(int $val): bool
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -583,7 +583,7 @@ class HmIPRGBW extends IPSModule
         return $r;
     }
 
-    private function TransmitHSV(int $level, int $hue, int $saturation, int $ramp_time)
+    private function TransmitHSV(int $level, int $hue, int $saturation, int $ramp_time): bool
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -631,7 +631,7 @@ class HmIPRGBW extends IPSModule
 
     // Berechnung eines Lichtwecker-Schrittes im HSV-Farbraum und RGBW-Werten
     // progress 0..1
-    private function UNUSED_calcLightWakeupStep(float $progress)
+    private function UNUSED_calcLightWakeupStep(float $progress): array
     {
         // Grenzen absichern
         $progress = max(0.0, min(1.0, $progress));
@@ -658,7 +658,7 @@ class HmIPRGBW extends IPSModule
         ];
     }
 
-    private function calculateSunrise(float $progress, float $minBrightness, float $maxBrightness)
+    private function calculateSunrise(float $progress, float $minBrightness, float $maxBrightness): array
     {
         // 1. Eingrenzung des Fortschritts zur Sicherheit
         $progress = max(0.0, min(1.0, $progress));
@@ -777,7 +777,7 @@ class HmIPRGBW extends IPSModule
         ];
     }
 
-    public function StartWakeUpLight()
+    public function StartWakeUpLight(): bool
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -880,7 +880,7 @@ class HmIPRGBW extends IPSModule
         return true;
     }
 
-    private function LoopWakeUpLight()
+    private function LoopWakeUpLight(): bool
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -979,7 +979,7 @@ class HmIPRGBW extends IPSModule
         return true;
     }
 
-    public function StopWakeUpLight()
+    public function StopWakeUpLight(): bool
     {
         if (IPS_SemaphoreEnter($this->SemaphoreID, $this->SemaphoreTM) == false) {
             $this->SendDebug(__FUNCTION__, 'unable to lock semaphore ' . $this->SemaphoreID, 0);
@@ -1008,7 +1008,7 @@ class HmIPRGBW extends IPSModule
         return true;
     }
 
-    public function FadeOutLight(int $ramp_time)
+    public function FadeOutLight(int $ramp_time): bool
     {
         if ($ramp_time < 0) {
             $this->SendDebug(__FUNCTION__, 'ramp time ' . $ramp_time . ' is < 0', 0);
@@ -1028,7 +1028,7 @@ class HmIPRGBW extends IPSModule
     }
 
     // RGB in RGBW umrechnen
-    public function RGB2RGBW(int $r, int $g, int $b)
+    public function RGB2RGBW(int $r, int $g, int $b): array
     {
         $w = min($r, $g, $b);
 
@@ -1046,7 +1046,7 @@ class HmIPRGBW extends IPSModule
     }
 
     // HSV in RGB umrechnen
-    public function HSV2RGB(float $h, float $s, float $v)
+    public function HSV2RGB(float $h, float $s, float $v): array
     {
         $s /= 100;
         $v /= 100;
@@ -1077,7 +1077,7 @@ class HmIPRGBW extends IPSModule
     }
 
     // RGB in RGBW umrechnen
-    public function HSV2RGBW(float $h, float $s, float $v)
+    public function HSV2RGBW(float $h, float $s, float $v): array
     {
         $rgb = $this->HSV2RGB($h, $s, $v);
         $rgbw = $this->RGB2RGBW($rgb['R'], $rgb['G'], $rgb['B']);
@@ -1085,7 +1085,7 @@ class HmIPRGBW extends IPSModule
         return $rgbw;
     }
 
-    public function Kelvin2HSV(int $kelvin, int $brightness)
+    public function Kelvin2HSV(int $kelvin, int $brightness): array
     {
         // 1. Eingrenzen und Vorbereiten für die RGB-Näherung
         if ($kelvin < 1000) {
@@ -1166,7 +1166,7 @@ class HmIPRGBW extends IPSModule
         ];
     }
 
-    public function Kelvin2RGB(int $kelvin)
+    public function Kelvin2RGB(int $kelvin): array
     {
         // Eingrenzung auf den sinnvollen Bereich des Algorithmus
         $kelvin = max(1000, min(40000, $kelvin));
@@ -1213,7 +1213,7 @@ class HmIPRGBW extends IPSModule
     }
 
     // Kelvin in RGBW umrechnen
-    public function Kelvin2RGBW(int $kelvin)
+    public function Kelvin2RGBW(int $kelvin): array
     {
         $rgb = $this->Kelvin2RGB($kelvin);
         $rgbw = $this->RGB2RGBW($rgb['R'], $rgb['G'], $rgb['B']);
@@ -1222,7 +1222,7 @@ class HmIPRGBW extends IPSModule
     }
 
     // RGB in HSV umrechnen
-    public function RGB2HSV(int $r, int $g, int $b)
+    public function RGB2HSV(int $r, int $g, int $b): array
     {
         // 1. Werte auf den Bereich 0-1 normalisieren
         $rNormal = $r / 255;
@@ -1265,7 +1265,7 @@ class HmIPRGBW extends IPSModule
         ];
     }
 
-    public function RGB2Kelvin(int $r, int $g, int $b)
+    public function RGB2Kelvin(int $r, int $g, int $b): false|int
     {
         // 1. Normalisierung auf den Bereich 0.0 - 1.0
         $r = $r / 255.0;
@@ -1309,7 +1309,7 @@ class HmIPRGBW extends IPSModule
         return (int) round($kelvin);
     }
 
-    public function HSV2Kelvin(float $h, float $s, float $v)
+    public function HSV2Kelvin(float $h, float $s, float $v): int
     {
         $rgb = $this->HSV2RGB($h, $s, $v);
         $kelvin = $this->RGB2Kelvin($rgb['R'], $rgb['G'], $rgb['B']);
@@ -1317,7 +1317,7 @@ class HmIPRGBW extends IPSModule
         return (int) $kelvin;
     }
 
-    public function Val2RGB(int $val)
+    public function Val2RGB(int $val): array
     {
         return [
             'R' => ($val >> 16) & 0xFF,
@@ -1326,7 +1326,7 @@ class HmIPRGBW extends IPSModule
         ];
     }
 
-    public function RGB2Val(int $r, int $g, int $b)
+    public function RGB2Val(int $r, int $g, int $b): int
     {
         return ($r << 16) | ($g << 8) | $b;
     }

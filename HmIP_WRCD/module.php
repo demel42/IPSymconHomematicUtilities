@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/common.php';
 require_once __DIR__ . '/../libs/local.php';
 
-class HmIPWRCD extends IPSModule
+class HmIPWRCD extends IPSModuleStrict
 {
     use HomematicUtilities\StubsCommonLib;
     use HomematicUtilitiesLocalLib;
@@ -24,7 +24,7 @@ class HmIPWRCD extends IPSModule
 
     private $SemaphoreID;
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -37,7 +37,7 @@ class HmIPWRCD extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -63,7 +63,7 @@ class HmIPWRCD extends IPSModule
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
     }
 
-    public function Migrate($JSONData)
+    public function Migrate(string $JSONData): string
     {
         parent::Migrate($JSONData);
 
@@ -75,7 +75,7 @@ class HmIPWRCD extends IPSModule
         return $changed ? $this->MigrateEncode($data) : '';
     }
 
-    public function MessageSink($timestamp, $senderID, $message, $data)
+    public function MessageSink(int $timestamp, int $senderID, int $message, array $data): void
     {
         parent::MessageSink($timestamp, $senderID, $message, $data);
 
@@ -84,7 +84,7 @@ class HmIPWRCD extends IPSModule
         }
     }
 
-    private function CheckModuleConfiguration()
+    private function CheckModuleConfiguration(): array
     {
         $r = [];
 
@@ -104,7 +104,7 @@ class HmIPWRCD extends IPSModule
         return $r;
     }
 
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -362,7 +362,7 @@ class HmIPWRCD extends IPSModule
         return $formActions;
     }
 
-    public function SetLine(int $row, string $text, int $textcolor, int $background, int $alignment, int $icon)
+    public function SetLine(int $row, string $text, int $textcolor, int $background, int $alignment, int $icon): bool
     {
         if ($row <= 0 || $row > self::$numberOfLines) {
             $this->SendDebug(__FUNCTION__, 'invalid row ' . $row . ', must be between 1 and 5', 0);
@@ -429,7 +429,7 @@ class HmIPWRCD extends IPSModule
         return true;
     }
 
-    public function SetSignal(int $sound, int $repetition, int $interval)
+    public function SetSignal(int $sound, int $repetition, int $interval): bool
     {
         if ($sound != -1 && $this->SoundFormatted($sound, false) == false) {
             $this->SendDebug(__FUNCTION__, 'invalid sound ' . $sound, 0);
@@ -465,7 +465,7 @@ class HmIPWRCD extends IPSModule
         return true;
     }
 
-    public function Deliver(bool $delayed, bool $force)
+    public function Deliver(bool $delayed, bool $force): bool
     {
         $this->SendDebug(__FUNCTION__, 'delayed=' . $this->bool2str($delayed) . ', force=' . $this->bool2str($force), 0);
 
@@ -500,7 +500,7 @@ class HmIPWRCD extends IPSModule
         return true;
     }
 
-    private function TimerLoop()
+    private function TimerLoop(): void
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -655,7 +655,7 @@ class HmIPWRCD extends IPSModule
         return $r;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->LocalRequestAction($ident, $value)) {
             return;
@@ -682,7 +682,7 @@ class HmIPWRCD extends IPSModule
         }
     }
 
-    private function ColorMapping()
+    private function ColorMapping(): array
     {
         $opts = [
             0 => ['tag' => 'WHITE', 'caption' => 'White'],
@@ -702,7 +702,7 @@ class HmIPWRCD extends IPSModule
         return $useCaption ? $this->Translate($map['caption']) : $map['tag'];
     }
 
-    public function ColorAsOptions()
+    public function ColorAsOptions(): array
     {
         $maps = $this->ColorMapping();
         $opts = [];
@@ -715,7 +715,7 @@ class HmIPWRCD extends IPSModule
         return $opts;
     }
 
-    private function AlignmentMapping()
+    private function AlignmentMapping(): array
     {
         $opts = [
             0 => ['tag' => 'LEFT', 'caption' => 'Left'],
@@ -736,7 +736,7 @@ class HmIPWRCD extends IPSModule
         return $useCaption ? $this->Translate($map['caption']) : $map['tag'];
     }
 
-    public function AlignmentAsOptions()
+    public function AlignmentAsOptions(): array
     {
         $maps = $this->AlignmentMapping();
         $opts = [];
@@ -749,7 +749,7 @@ class HmIPWRCD extends IPSModule
         return $opts;
     }
 
-    private function IconMapping()
+    private function IconMapping(): array
     {
         $opts = [
             0  => ['tag' => 'NONE', 'caption' => 'None'],
@@ -799,7 +799,7 @@ class HmIPWRCD extends IPSModule
         return $useCaption ? $this->Translate($map['caption']) : $map['tag'];
     }
 
-    public function IconAsOptions()
+    public function IconAsOptions(): array
     {
         $maps = $this->IconMapping();
         $opts = [];
@@ -812,7 +812,7 @@ class HmIPWRCD extends IPSModule
         return $opts;
     }
 
-    private function SoundMapping()
+    private function SoundMapping(): array
     {
         $opts = [
             -1  => ['tag' => 'NONE', 'caption' => 'None'],
@@ -839,7 +839,7 @@ class HmIPWRCD extends IPSModule
         return $useCaption ? $this->Translate($map['caption']) : $map['tag'];
     }
 
-    public function SoundAsOptions()
+    public function SoundAsOptions(): array
     {
         $maps = $this->SoundMapping();
         $opts = [];
@@ -852,7 +852,7 @@ class HmIPWRCD extends IPSModule
         return $opts;
     }
 
-    private function RepetitionFormatted($val, $useCaption)
+    private function RepetitionFormatted($val, $useCaption): false|string
     {
         if ($val < 0 || $val > 15) {
             return false;
@@ -866,7 +866,7 @@ class HmIPWRCD extends IPSModule
         return (string) $val;
     }
 
-    private function IntervalFormatted($val, $useCaption)
+    private function IntervalFormatted($val, $useCaption): false|string
     {
         if ($val < 1 || $val > 15) {
             return false;
