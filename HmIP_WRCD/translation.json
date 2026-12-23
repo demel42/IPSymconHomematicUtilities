@@ -35,7 +35,7 @@
 			"Repetition": "Wiederholung",
 			"Interval": "Intervall",
 
-			"__options__": "icon",
+			"__options: icon__": "",
 			"None": "kein",
 			"Lamp off": "Lampe aus",
 			"Lamp on": "Lampe ein",
@@ -69,26 +69,25 @@
 			"Bell": "Glocke",
 			"Clock": "Uhr",
 
-			"__options__": "color",
+			"__options: color__": "",
 			"White": "Weiss",
 			"Black": "Schwarz",
 
-			"__options__": "alignment",
+			"__options: alignment__": "",
 			"Left": "Linksbündig",
 			"Center": "Zentriert",
 			"Right": "Rechtsbündig",
 
-			"__options__": "sound",
+			"__options: sound__": "",
 			"short-short-short": "kurz-kurz-kurz",
 			"long-short": "lang-kurz",
 			"long-short-short": "lang-kurz-kurz",
-			"long-short": "lang-kurz",
 			"short-short": "kurz-kurz",
 			"short": "kurz",
 			"medium": "mittel",
 			"long": "lang",
 
-			"__options__": "interval",
+			"__options: interval__": "",
 			"no": "keine",
 			"infinite": "unendlich",
 

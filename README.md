@@ -164,12 +164,14 @@ Lichtwecker und Ausblenden sind auch als *Actions* vorhanden.
 |                              |          |              | |
 | Darstellungen statt Variablenprofilen verwenden | boolean | _[1]_ | ab Symcon 9.0 _[1]_ |
 
+Im Panel _Protokollierung und Debug_ stehen die Schaltflächen _Modul-Informationen_ und _Ressourcenverbrauch_.
+
 #### Aktionen
 
 | Bezeichnung                | Beschreibung |
 | :------------------------- | :----------- |
 | Neu übertragen             | erneute Übertragung des im Modul dokumentierten Zustands an das Gerät |
-| Experten-Bereich           | Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen, Modul-Informationen, Ressourcenverbrauch |
+| Experten-Bereich           | Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen |
 
 ### HmIP_RGBW
 
@@ -190,11 +192,13 @@ Lichtwecker und Ausblenden sind auch als *Actions* vorhanden.
 |                              |          |              | |
 | Darstellungen statt Variablenprofilen verwenden | boolean | _[1]_ | ab Symcon 9.0 _[1]_ |
 
+Im Panel _Protokollierung und Debug_ stehen die Schaltflächen _Modul-Informationen_ und _Ressourcenverbrauch_.
+
 #### Aktionen
 
 | Bezeichnung                | Beschreibung |
 | :------------------------- | :----------- |
-| Experten-Bereich           | Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen, Modul-Informationen, Ressourcenverbrauch |
+| Experten-Bereich           | Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen |
 
 #### Variablen
 

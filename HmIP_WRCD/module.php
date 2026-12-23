@@ -314,6 +314,8 @@ class HmIPWRCD extends IPSModuleStrict
 
         $formElements[] = $this->GetPresentationFormItem();
 
+        $formElements = array_merge($formElements, $this->GetLoggingDebugFormElements());
+
         return $formElements;
     }
 
@@ -342,7 +344,6 @@ class HmIPWRCD extends IPSModuleStrict
             'expanded'  => false,
             'items'     => [
                 $this->GetInstallVarProfilesFormItem(),
-                $this->GetInformationFormItem(),
             ],
         ];
 
